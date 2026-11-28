@@ -1,0 +1,20 @@
+{
+  "name": "pwd-works",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWD Works - project manager for Public Works Department engineers",
+  "scripts": {
+    "prepare-web": "node scripts/copy-libs.js",
+    "android": "npm run prepare-web && npx cap add android && node scripts/patch-android.js && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

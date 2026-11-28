@@ -1,0 +1,6 @@
+{
+  "appId": "in.pwd.works",
+  "appName": "PWD Works",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
