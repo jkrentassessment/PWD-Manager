@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#9b321b">
+<title>PWD Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<style>
+/* VOICE: site-office register: plain, sturdy, numbers first
+   IDEA: the division's work register and measurement book, in your pocket
+   PICTURE: progress rings and bars on every work, physical vs financial vs time
+   COLOUR and TYPE: brick-red band, concrete ground, teal for money; Barlow (highway-sign lettering)
+   LAYOUT: one-column phone app, sticky top band, bottom navigation, bottom-sheet forms */
+:root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#121514);--card:light-dark(#fff,#1c201f);--line:light-dark(#e2ded5,#2e3533);--ink:light-dark(#1a1f1d,#eceeea);--mut:light-dark(#5f6864,#9ba59f);--brick:light-dark(#a3361e,#d0644a);--band:light-dark(#9b321b,#3b1b13);--teal:light-dark(#17706a,#45b5aa);--warn:light-dark(#a85a06,#f0a35b);--bad:light-dark(#b42318,#ff7d6e);--ok:light-dark(#2f7d32,#72c675);--soft:light-dark(#f7f5f1,#232826)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+h1,h2,h3,h4{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--band);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;position:sticky;top:0;z-index:5}
+header h1{font-size:30px}header .sub{opacity:.8;font-size:14px}
+.hrow{display:flex;align-items:center;gap:10px}.hrow h1{font-size:21px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{background:none;border:0;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;cursor:pointer;color:inherit;flex:none}
+.ib:active{background:#ffffff22}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:860px;margin:0 auto;padding:14px 14px 24px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font:700 26px/1.1 "Barlow Semi Condensed",sans-serif;white-space:nowrap}.tile span{color:var(--mut);font-size:14px}
+.tile.bad b{color:var(--bad)}
+.sec{margin:18px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}.sec h2{font-size:20px}
+.alert{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;cursor:pointer;width:100%;text-align:left}
+.alert.w{border-left-color:var(--warn)}.alert small{color:var(--mut);white-space:nowrap}
+.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.fchip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;min-height:38px;cursor:pointer;font-size:15px}
+.fchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;cursor:pointer}
+.card h3{font-size:19px;margin:6px 0 2px}
+.mut{color:var(--mut);font-size:14px}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-right:4px;white-space:nowrap}
+.chip.late{background:var(--bad);color:#fff;border-color:transparent}.chip.ok{color:var(--ok)}.chip.prog{color:var(--teal)}.chip.hold{color:var(--warn)}
+.bar{margin-top:8px}.bar .l{display:flex;justify-content:space-between;font-size:13.5px;color:var(--mut)}.bar .l b{color:var(--ink)}
+.bar .t{height:8px;border-radius:9px;background:var(--soft);border:1px solid var(--line);overflow:hidden}.bar .t i{display:block;height:100%;background:var(--brick);border-radius:9px}
+.bar.f .t i{background:var(--teal)}.bar.tm .t i{background:var(--mut)}
+.pcf{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:14px;color:var(--mut);flex-wrap:wrap}.pcf b{color:var(--ink);white-space:nowrap}
+.tabs{display:flex;gap:4px;overflow-x:auto;background:var(--band);padding:0 10px;position:sticky;top:calc(74px + env(safe-area-inset-top));z-index:4;scrollbar-width:none}
+.tabs button{flex:none;background:none;border:0;color:#ffffffbb;padding:10px 12px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;font-weight:500}
+.tabs button.on{color:#fff;border-bottom-color:#fff}
+.tabs small{opacity:.75;margin-left:3px}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px}
+.ring{position:relative;text-align:center}.ring svg{width:100%;max-width:120px;display:block;margin:0 auto}
+.ring .rt{fill:none;stroke:var(--soft);stroke-width:9}.ring .rv{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .6s}
+.ring b{position:absolute;left:0;right:0;top:calc(50% - 26px);font:700 clamp(18px,5vw,26px)/1 "Barlow Semi Condensed",sans-serif}
+.ring span{display:block;font-size:13.5px;color:var(--mut);margin-top:4px}
+@media(prefers-reduced-motion:reduce){.ring .rv{transition:none}}
+.facts{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
+.facts div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}.facts div:first-child{border-top:0}
+.facts span{color:var(--mut)}.facts b{text-align:right;font-weight:600}
+.facts a{color:var(--teal)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:0;background:var(--brick);color:#fff;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:40px;padding:8px 12px;font-size:15px}.btn.wide{width:100%;justify-content:center}
+.btn.danger,.lnk.danger{color:var(--bad)}.btn:disabled{opacity:.6}
+.lnk{background:none;border:0;color:var(--teal);cursor:pointer;padding:8px 4px;min-height:40px;font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer;width:100%;text-align:left;display:block}
+.item .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.item .top b{font-size:17px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.sum div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px dashed var(--line)}.sum div:first-child{border-top:0}
+.sum .big{font-weight:700;font-size:18px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-top:8px}
+.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--soft);cursor:pointer;display:block}
+.log{position:relative;padding-left:20px;margin-top:12px}.log:before{content:"";position:absolute;left:5px;top:6px;bottom:-14px;width:2px;background:var(--line)}
+.log:after{content:"";position:absolute;left:0;top:5px;width:12px;height:12px;border-radius:50%;background:var(--brick)}
+.empty{text-align:center;color:var(--mut);padding:30px 16px;background:var(--card);border:1px dashed var(--line);border-radius:16px;margin-top:12px}
+.doc{display:flex;gap:12px;align-items:center}.doc .ic{width:42px;height:42px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none;font-size:11px;font-weight:700;color:var(--brick)}
+.doc .nm{flex:1;overflow:hidden}.doc .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;border:0;padding:8px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--brick);font-weight:600}
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;border-radius:99px;box-shadow:0 6px 20px #0004;padding:12px 18px}
+.sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:100%;max-width:640px;max-height:92vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.shh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 16px;border-bottom:1px solid var(--line)}.shh b{font:700 20px "Barlow Semi Condensed",sans-serif}
+#shB{overflow-y:auto;padding:12px 16px 16px;flex:1}
+.shf{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}.shf .btn{flex:1;justify-content:center}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 10px}
+.fg label{grid-column:1/-1;display:flex;flex-direction:column;gap:4px}.fg label.h{grid-column:auto}
+.fg span{font-size:14px;color:var(--mut)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;min-height:44px}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h4{font-size:17px;margin:16px 0 6px}
+.it{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--card);display:grid;gap:6px}
+.it3{display:grid;grid-template-columns:1fr .8fr 1.2fr;gap:6px}.itf{display:flex;justify-content:space-between;align-items:center}
+.tot{margin-top:10px}
+.geo{font-size:14px;padding:8px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);margin:10px 0}
+#map{height:min(58vh,520px);border-radius:16px;border:1px solid var(--line);background:var(--soft);overflow:hidden}
+.note{font-size:13.5px;color:var(--mut);margin-top:8px}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+.viewer img{width:100%;border-radius:12px;display:block}
+.dlg{position:fixed;inset:0;background:#0008;z-index:40;display:grid;place-items:center;padding:20px}.dlg[hidden]{display:none}
+.dlg>div{background:var(--bg);border-radius:16px;padding:18px;max-width:380px;width:100%}.dlg p{margin:0 0 14px}
+.leaflet-container{font:inherit}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="tabs"></div>
+<main id="app"></main>
+<nav id="nav">
+  <button data-act="nav" data-v=""><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Works</button>
+  <button data-act="nav" data-v="map"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Map</button>
+  <button data-act="nav" data-v="settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg>Settings</button>
+</nav>
+<div id="sheet" class="sheet" hidden>
+  <form id="shF" class="panel" novalidate>
+    <div class="shh"><b id="shT"></b><button type="button" class="ib" data-act="close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="shB"></div>
+    <div class="shf" id="shFoot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="submit" class="btn" id="shS">Save</button></div>
+  </form>
+</div>
+<div id="dlg" class="dlg" hidden><div><p id="dlgM"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="dlgN">Cancel</button><button class="btn" id="dlgY">Delete</button></div></div></div>
+<div id="toast"></div>
+<input type="file" id="upf" multiple hidden>
+<input type="file" id="impf" accept=".json,application/json" hidden>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fmtD=s=>s?new Date(s+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
+const inr=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const lakh=n=>{n=+n||0;return n>=1e7?'₹'+(n/1e7).toFixed(2)+' Cr':'₹'+(n/1e5).toFixed(2)+' L'};
+const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const pc=n=>Math.round(+n||0)+'%';
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ICON={edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',back:'<path d="M15 5l-7 7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',pin:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
+const ic=(n,s=22)=>`<svg class="i" style="width:${s}px;height:${s}px" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+
+/* ---------- storage: IndexedDB with in-memory fallback ---------- */
+const mem={projects:new Map(),recs:new Map(),blobs:new Map()};let idb=null;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('pwdworks',1);r.onupgradeneeded=()=>{const d=r.result;['projects','recs','blobs'].forEach(n=>d.createObjectStore(n,{keyPath:'id'}))};r.onsuccess=()=>{idb=r.result;res()};r.onerror=()=>res();setTimeout(res,3000)}catch(e){res()}})}
+function rq(n,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(n,mode);const q=fn(t.objectStore(n));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const db={
+  all:async n=>idb?rq(n,'readonly',s=>s.getAll()):[...mem[n].values()],
+  get:async(n,id)=>idb?rq(n,'readonly',s=>s.get(id)):mem[n].get(id),
+  put:async(n,v)=>{if(idb)return rq(n,'readwrite',s=>s.put(v));mem[n].set(v.id,v)},
+  del:async(n,id)=>{if(idb)return rq(n,'readwrite',s=>s.delete(id));mem[n].delete(id)}
+};
+
+/* ---------- reference data ---------- */
+const STATUS=['Planning','Tendering','In progress','On hold','Completed'];
+const PRE=[['Administrative approval (AA)',0],['Technical sanction (TS)',0],['Tender & agreement',0],['Work order / site handover',0]];
+const POST=[['Completion certificate',0],['Final bill & handover',0]];
+const TPL={
+ 'Road':[['Survey & setting out',5],['Earthwork / formation',15],['GSB',15],['WMM',15],['Bituminous / CC surfacing',30],['Drains & CD works',15],['Road furniture & marking',5]],
+ 'Building':[['Excavation & foundation',15],['Plinth',10],['RCC frame / superstructure',30],['Brick masonry',10],['Plaster & finishing',12],['Electrical & plumbing',10],['Flooring, doors & painting',13]],
+ 'Bridge / Culvert':[['Foundation',25],['Substructure (piers, abutments)',25],['Superstructure (deck)',30],['Approaches & protection',12],['Wearing coat, railing & finishing',8]],
+ 'Water supply / Drainage':[['Survey & alignment',5],['Excavation',15],['Pipe laying / masonry',40],['Structures (chambers, tanks)',25],['Testing & commissioning',10],['Road restoration',5]],
+ 'Other':[['Mobilisation',5],['Main execution',80],['Finishing',10],['Clean-up',5]]};
+const CATS=Object.keys(TPL);
+const DOCCATS=['Drawing','Estimate','Tender / Agreement','Measurement book','Bill','Site photo','Correspondence','Test report','Other'];
+const BST=['Draft','Submitted','Checked','Passed','Paid'];
+const DEDK=[['sd','Security deposit'],['it','Income tax TDS'],['gst','GST TDS'],['cess','Labour cess'],['roy','Royalty'],['oth','Other recoveries']];
+let DED=ls.get('ded',{sd:5,it:1,gst:2,cess:1,roy:0});
+
+/* ---------- state ---------- */
+const S={P:[],R:[],view:'home',pid:null,tab:'overview',filter:'All',q:'',nav:false};
+const urls=new Map();
+const recs=(pid,type)=>S.R.filter(r=>r.pid===pid&&r.type===type);
+const proj=()=>S.P.find(p=>p.id===S.pid);
+async function saveP(p){p.updated=Date.now();await db.put('projects',p);const i=S.P.findIndex(x=>x.id===p.id);i<0?S.P.push(p):S.P[i]=p}
+async function saveR(r){r.updated=Date.now();await db.put('recs',r);const i=S.R.findIndex(x=>x.id===r.id);i<0?S.R.push(r):S.R[i]=r}
+async function delR(id){const r=S.R.find(x=>x.id===id);if(r)for(const b of [...(r.photos||[]),r.blob].filter(Boolean))await db.del('blobs',b);
+  for(const d of S.R.filter(x=>x.billId===id))await delR(d.id);await db.del('recs',id);S.R=S.R.filter(x=>x.id!==id)}
+async function delP(id){for(const r of S.R.filter(r=>r.pid===id))await delR(r.id);await db.del('projects',id);S.P=S.P.filter(p=>p.id!==id)}
+async function putBlob(blob,name){const id=uid();await db.put('blobs',{id,blob,name,mime:blob.type});return id}
+
+/* ---------- calculations ---------- */
+const net=b=>(+b.gross||0)-DEDK.reduce((a,[k])=>a+(+b[k]||0),0);
+function estTotal(e){const sub=(e.items||[]).reduce((a,i)=>a+(+i.qty||0)*(+i.rate||0),0),g=sub*(+e.gst||0)/100,c=sub*(+e.cont||0)/100;return{sub,g,c,total:sub+g+c+(+e.other||0)}}
+function physOf(pid){const st=recs(pid,'stage'),W=st.reduce((a,s)=>a+(+s.weight||0),0);return W?st.reduce((a,s)=>a+(+s.weight||0)*Math.min(100,+s.pct||0),0)/W:0}
+function metrics(p){
+  const bills=recs(p.id,'bill'),billed=bills.reduce((a,b)=>a+(+b.gross||0),0),paid=bills.filter(b=>b.status==='Paid').reduce((a,b)=>a+net(b),0);
+  const cost=+p.tender||+p.ts||+p.aa||0,due=p.eot||p.due;let timePct=0,left=null,late=false;
+  if(due){left=days(today(),due);late=p.status!=='Completed'&&left<0}
+  if(p.start&&due){const tot=days(p.start,due);timePct=tot>0?Math.min(100,Math.max(0,days(p.start,today())/tot*100)):0}
+  return{phys:p.status==='Completed'?100:physOf(p.id),fin:cost?billed/cost*100:0,billed,paid,cost,timePct,left,late,due,nb:bills.length}
+}
+
+/* ---------- ui helpers ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+function ask(msg,yes='Delete'){return new Promise(r=>{$('#dlgM').textContent=msg;$('#dlgY').textContent=yes;$('#dlg').hidden=false;const done=v=>{$('#dlg').hidden=true;r(v)};$('#dlgY').onclick=()=>done(true);$('#dlgN').onclick=()=>done(false)})}
+let onSave=null;
+function sheet(title,body,save,label='Save'){$('#shT').textContent=title;$('#shB').innerHTML=body;$('#shS').textContent=label;$('#shFoot').hidden=!save;onSave=save;$('#sheet').hidden=false;$('#shB').scrollTop=0;hydrate()}
+function closeSheet(){$('#sheet').hidden=true;onSave=null;pending=[]}
+function fieldsHTML(F,o={}){return '<div class="fg">'+F.map(f=>{const v=o[f.k]??f.d??'',id='f_'+f.k;let inp;
+  if(f.t==='select')inp=`<select id="${id}" name="${f.k}">${f.o.map(x=>{const val=Array.isArray(x)?x[0]:x,lab=Array.isArray(x)?x[1]:x;return `<option value="${esc(val)}"${val==v?' selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
+  else if(f.t==='textarea')inp=`<textarea id="${id}" name="${f.k}" rows="2"${f.req?' required':''}>${esc(v)}</textarea>`;
+  else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}"${f.t==='number'?' step="any" inputmode="decimal"':''} value="${esc(v)}"${f.req?' required':''}>`;
+  return `<label class="${f.half?'h':''}" for="${id}"><span>${esc(f.l)}${f.req?' *':''}</span>${inp}</label>`}).join('')+'</div>'}
+function readForm(form,F,o){for(const f of F){const el=form.elements[f.k];if(!el)continue;let v=el.value.trim();if(f.t==='number')v=v===''?'':+v;o[f.k]=v}return o}
+const bar=(l,v,cls='')=>`<div class="bar ${cls}"><div class="l"><span>${l}</span><b>${pc(v)}</b></div><div class="t"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div></div>`;
+const ring=(v,l,col)=>{const r=34,c=2*Math.PI*r,x=Math.max(0,Math.min(100,v));return `<div class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${r}" class="rt"/>${x>0?`<circle cx="40" cy="40" r="${r}" class="rv" style="stroke:${col}" stroke-dasharray="${(c*x/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/>`:''}</svg><b>${pc(v)}</b><span>${l}</span></div>`};
+const stChip=s=>`<span class="chip ${s==='Completed'?'ok':s==='In progress'?'prog':s==='On hold'?'hold':''}">${esc(s||'Planning')}</span>`;
+const mapsUrl=(la,ln)=>`https://www.google.com/maps/search/?api=1&query=${la},${ln}`;
+const hasGeo=o=>o&&o.lat!==''&&o.lat!=null&&o.lng!==''&&o.lng!=null;
+async function hydrate(){for(const im of $$('img[data-blob]:not([src])')){const id=im.dataset.blob;let u=urls.get(id);if(!u){const b=await db.get('blobs',id);if(!b)continue;u=URL.createObjectURL(b.blob);urls.set(id,u)}im.src=u}}
+function getGeo(){return new Promise(res=>{if(!navigator.geolocation)return res(null);let done=false;const t=setTimeout(()=>{if(!done){done=true;res(null)}},20000);
+  try{navigator.geolocation.getCurrentPosition(p=>{if(done)return;done=true;clearTimeout(t);res({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)})},()=>{if(done)return;done=true;clearTimeout(t);res(null)},{enableHighAccuracy:true,timeout:18000,maximumAge:30000})}catch(e){done=true;res(null)}})}
+const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
+const safe=n=>String(n).replace(/[^\w.\-]+/g,'_').slice(0,80);
+async function saveFile(name,blob){name=safe(name);
+  try{if(isNative()){const {Filesystem,Share}=window.Capacitor.Plugins;const w=await Filesystem.writeFile({path:name,data:await b64(blob),directory:'CACHE'});await Share.share({title:name,files:[w.uri]});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Saved '+name)}
+  catch(e){toast('Could not save file here')}}
+async function shareText(t){try{if(isNative()){await window.Capacitor.Plugins.Share.share({text:t});return}if(navigator.share){await navigator.share({text:t});return}}catch(e){}
+  try{await navigator.clipboard.writeText(t);toast('Summary copied: paste it in WhatsApp or mail')}catch(e){sheet('Work summary',`<textarea rows="14" style="width:100%">${esc(t)}</textarea><p class="note">Select all and copy.</p>`)}}
+async function stamp(file,geo,label){
+  try{const img=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(img.width,img.height)),W=Math.round(img.width*k),H=Math.round(img.height*k);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+    const fs=Math.max(14,Math.round(W/40)),lines=[label.slice(0,60),geo?`Lat ${geo.lat}  Long ${geo.lng}  ±${geo.acc} m`:'Location not available',new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})];
+    const bh=fs*1.45*lines.length+fs;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,H-bh,W,bh);x.fillStyle='#fff';x.font=`600 ${fs}px Barlow,sans-serif`;
+    lines.forEach((l,i)=>x.fillText(l,fs*.7,H-bh+fs*1.35*(i+1)));
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82))}catch(e){return file}}
+
+/* ---------- views ---------- */
+function render(){
+  $$('#nav button').forEach(b=>b.classList.toggle('on',(b.dataset.v||'home')===(S.view==='proj'?'home':S.view)));
+  $('#tabs').innerHTML='';
+  if(S.view==='proj')vProj();else if(S.view==='map')vMap();else if(S.view==='settings')vSettings();else vHome();
+  hydrate();
+}
+function vHome(){
+  const all=S.P.map(p=>({p,m:metrics(p)})),late=all.filter(x=>x.m.late),soon=all.filter(x=>!x.m.late&&x.m.left!=null&&x.m.left<=30&&x.p.status!=='Completed');
+  const value=all.reduce((a,x)=>a+x.m.cost,0),billed=all.reduce((a,x)=>a+x.m.billed,0),active=all.filter(x=>!['Completed'].includes(x.p.status)).length;
+  $('#top').innerHTML=`<h1>PWD Works</h1><div class="sub">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>`;
+  $('#app').innerHTML=(S.P.some(p=>p.sample)?`<div class="banner"><span>Showing sample works so you can explore. Remove them any time.</span><button class="lnk" data-act="rmSample">Remove</button></div>`:'')+
+  `<div class="tiles"><div class="tile"><b>${S.P.length}</b><span>${active} active works</span></div><div class="tile ${late.length?'bad':''}"><b>${late.length}</b><span>Delayed</span></div><div class="tile"><b>${lakh(value)}</b><span>Contract value</span></div><div class="tile"><b>${lakh(billed)}</b><span>Billed (${pc(value?billed/value*100:0)})</span></div></div>`+
+  (late.length+soon.length?`<div class="sec"><h2>Needs attention</h2></div>`+late.map(x=>`<button class="alert" data-act="open" data-id="${x.p.id}"><span>${esc(x.p.name)}</span><small>${-x.m.left} days late</small></button>`).join('')+soon.map(x=>`<button class="alert w" data-act="open" data-id="${x.p.id}"><span>${esc(x.p.name)}</span><small>due in ${x.m.left} d</small></button>`).join(''):'')+
+  `<div class="sec"><h2>All works</h2></div><input class="search" id="q" type="search" placeholder="Search name, ID, contractor, place" value="${esc(S.q)}">
+   <div class="chips">${['All',...STATUS,'Delayed'].map(f=>`<button class="fchip ${S.filter===f?'on':''}" data-act="filter" data-v="${f}">${f}</button>`).join('')}</div><div id="list" style="padding-bottom:64px"></div>
+   <button class="btn fab" data-act="newP">${ic('plus',20)} New work</button>`;
+  list();
+}
+function list(){
+  const q=S.q.toLowerCase();let L=S.P.map(p=>({p,m:metrics(p)}));
+  if(S.filter==='Delayed')L=L.filter(x=>x.m.late);else if(S.filter!=='All')L=L.filter(x=>x.p.status===S.filter);
+  if(q)L=L.filter(x=>[x.p.name,x.p.code,x.p.contractor,x.p.place,x.p.div,x.p.agmt].join(' ').toLowerCase().includes(q));
+  L.sort((a,b)=>(b.m.late-a.m.late)||((a.m.left??1e9)-(b.m.left??1e9)));
+  $('#list').innerHTML=L.length?L.map(({p,m})=>`<button class="card" data-act="open" data-id="${p.id}">
+    <div>${stChip(p.status)}${m.late?`<span class="chip late">Delayed ${-m.left} d</span>`:''}<span class="mut">${esc(p.cat)}</span></div>
+    <h3>${esc(p.name)}</h3><div class="mut">${esc([p.code,p.place].filter(Boolean).join(' · '))}</div>
+    ${bar('Physical',m.phys)}${bar('Financial',m.fin,'f')}
+    <div class="pcf"><span>Cost <b>${lakh(m.cost)}</b></span><span>Due <b>${fmtD(m.due)}</b></span>${hasGeo(p)?`<span style="color:var(--teal)">${ic('pin',16)} geotagged</span>`:''}</div></button>`).join('')
+    :`<div class="empty">${S.P.length?'No works match.':'No works yet. Tap <b>New work</b> to add your first project.'}</div>`;
+}
+const TABS=[['overview','Overview'],['stages','Stages'],['progress','Progress'],['est','Estimates'],['bills','Bills'],['files','Files']];
+function vProj(){
+  const p=proj();if(!p)return go('');const m=metrics(p);
+  const cnt={stages:recs(p.id,'stage').length,progress:recs(p.id,'log').length,est:recs(p.id,'est').length,bills:m.nb,files:recs(p.id,'doc').length};
+  $('#top').innerHTML=`<div class="hrow"><button class="ib" data-act="back" aria-label="Back">${ic('back')}</button><h1>${esc(p.name)}</h1><button class="ib" data-act="shareP" aria-label="Share summary">${ic('share')}</button><button class="ib" data-act="editP" aria-label="Edit">${ic('edit')}</button></div>`;
+  $('#tabs').innerHTML=`<div class="tabs">${TABS.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-v="${k}">${l}${cnt[k]?`<small>${cnt[k]}</small>`:''}</button>`).join('')}</div>`;
+  $('#app').innerHTML=({overview:tOverview,stages:tStages,progress:tProgress,est:tEst,bills:tBills,files:tFiles}[S.tab]||tOverview)(p,m);
+}
+function tOverview(p,m){
+  const photos=recs(p.id,'log').sort((a,b)=>b.date.localeCompare(a.date)).flatMap(l=>l.photos||[]).slice(0,8);
+  const F=[['Status',stChip(p.status)+(m.late?'<span class="chip late">Delayed</span>':'')],['Work ID / Head',esc(p.code)],['Category',esc(p.cat)],['Division',esc(p.div)],
+   ['Contractor',esc(p.contractor)+(p.phone?`<br><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>`:'')],['Agreement no.',esc(p.agmt)],
+   ['AA amount',p.aa?inr(p.aa):''],['TS amount',p.ts?inr(p.ts):''],['Agreement cost',p.tender?inr(p.tender):''],['Billed (gross)',inr(m.billed)],['Paid (net)',inr(m.paid)],['Balance to bill',inr(Math.max(0,m.cost-m.billed))],
+   ['Date of start',fmtD(p.start)],['Stipulated completion',fmtD(p.due)],['Extended (EOT)',p.eot?fmtD(p.eot):''],
+   ['Time left',m.left==null?'':m.left<0?`<span style="color:var(--bad)">${-m.left} days overdue</span>`:`${m.left} days`],['Location',esc(p.place)]].filter(x=>x[1]);
+  return `<div class="rings">${ring(m.phys,'Physical','var(--brick)')}${ring(m.fin,'Financial','var(--teal)')}${ring(m.timePct,'Time elapsed','var(--mut)')}</div>
+  ${m.phys+10<m.timePct&&p.status!=='Completed'?`<p class="note" style="color:var(--warn)">Physical progress is ${Math.round(m.timePct-m.phys)} points behind time elapsed.</p>`:''}
+  <div class="facts">${F.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}
+   <div><span>Geotag</span><b>${hasGeo(p)?`${p.lat}, ${p.lng}<br><a href="${mapsUrl(p.lat,p.lng)}" target="_blank" rel="noopener">Open in Google Maps</a>`:'Not set'}</b></div></div>
+  <div class="row"><button class="btn sm" data-act="gpsP">${ic('pin',18)} ${hasGeo(p)?'Re-tag':'Tag'} site location</button><button class="btn ghost sm" data-act="tab" data-v="progress">${ic('cam',18)} Progress photos</button></div>
+  ${photos.length?`<div class="sec"><h2>Recent site photos</h2></div><div class="thumbs">${photos.map(id=>`<img data-blob="${id}" data-act="viewImg" data-id="${id}" alt="Site photo">`).join('')}</div>`:''}
+  ${p.notes?`<div class="sec"><h2>Notes</h2></div><div class="sum" style="padding:12px 14px;white-space:pre-wrap">${esc(p.notes)}</div>`:''}
+  <div class="row"><button class="btn ghost sm danger" data-act="delP">Delete work</button></div>`;
+}
+function tStages(p){
+  const st=recs(p.id,'stage').sort((a,b)=>a.order-b.order),W=st.reduce((a,s)=>a+(+s.weight||0),0);
+  if(!st.length)return `<div class="empty">No stages yet.<br>Start from the standard ${esc(p.cat)} template (AA → TS → tender → execution stages → completion) and adjust weightages.</div>
+   <div class="row"><button class="btn" data-act="tpl">Use ${esc(p.cat)} template</button><button class="btn ghost" data-act="stage">Add stage</button></div>`;
+  return `<div class="sum"><div class="big"><span>Overall physical progress</span><span class="num">${pc(physOf(p.id))}</span></div><div><span>Total weightage</span><span class="num" style="color:${W===100?'inherit':'var(--warn)'}">${W}%${W===100?'':' (should be 100)'}</span></div></div>
+  ${st.map(s=>{const pct=+s.pct||0,late=pct<100&&s.pe&&s.pe<today();return `<button class="item" data-act="stage" data-id="${s.id}">
+   <div class="top"><b>${esc(s.name)}</b><span class="num mut">${+s.weight?`wt ${s.weight}%`:'milestone'}</span></div>
+   ${bar(pct>=100?'Completed'+(s.ae?' '+fmtD(s.ae):''):late?'<span style="color:var(--bad)">Behind plan</span>':'Progress',pct)}
+   ${s.ps||s.pe?`<div class="mut" style="margin-top:4px">Plan ${fmtD(s.ps)} → ${fmtD(s.pe)}</div>`:''}${s.remarks?`<div class="mut">${esc(s.remarks)}</div>`:''}</button>`}).join('')}
+  <div class="row"><button class="btn" data-act="log">Update progress</button><button class="btn ghost" data-act="stage">Add stage</button></div>`;
+}
+function tProgress(p){
+  const L=recs(p.id,'log').sort((a,b)=>b.date.localeCompare(a.date)||(b.updated||0)-(a.updated||0)),st=recs(p.id,'stage');
+  return `<button class="btn wide" data-act="log">${ic('cam',20)} Update progress with geotagged photos</button>`+
+  (L.length?L.map(l=>{const s=st.find(x=>x.id===l.stageId);return `<div class="log"><div class="top" style="display:flex;justify-content:space-between;gap:8px"><b>${fmtD(l.date)}</b><span class="num mut">Overall ${pc(l.phys)}</span></div>
+   ${s?`<div>${esc(s.name)} → <b>${pc(l.pct)}</b></div>`:''}${l.remarks?`<div style="white-space:pre-wrap">${esc(l.remarks)}</div>`:''}
+   ${hasGeo(l)?`<div class="mut">${ic('pin',14)} <a href="${mapsUrl(l.lat,l.lng)}" target="_blank" rel="noopener" style="color:var(--teal)">${l.lat}, ${l.lng}</a> ±${l.acc||'?'} m</div>`:''}
+   ${(l.photos||[]).length?`<div class="thumbs">${l.photos.map(id=>`<img data-blob="${id}" data-act="viewImg" data-id="${id}" alt="Progress photo">`).join('')}</div>`:''}
+   <button class="lnk danger" data-act="delLog" data-id="${l.id}">Delete entry</button></div>`}).join('')
+  :`<div class="empty">No progress entries yet. Each update records the date, stage progress, remarks, GPS location and photos stamped with coordinates and time.</div>`);
+}
+function tEst(p){
+  const E=recs(p.id,'est').sort((a,b)=>a.date.localeCompare(b.date));const orig=E.find(e=>e.kind==='Original'),last=E[E.length-1];
+  return (E.length?`<div class="sum">${orig?`<div><span>Original estimate</span><span class="num">${inr(estTotal(orig).total)}</span></div>`:''}${last&&last!==orig?`<div><span>Latest (${esc(last.kind)})</span><span class="num">${inr(estTotal(last).total)}</span></div>`:''}
+   ${p.tender&&last?`<div><span>Agreement cost</span><span class="num">${inr(p.tender)}</span></div><div class="big"><span>Tender vs estimate</span><span class="num">${((p.tender/estTotal(last).total-1)*100).toFixed(2)}%</span></div>`:''}</div>`:'')+
+  (E.length?E.map(e=>{const t=estTotal(e);return `<button class="item" data-act="est" data-id="${e.id}"><div class="top"><b>${esc(e.title)}</b><span class="num">${inr(t.total)}</span></div><div class="mut">${esc(e.kind)} · ${fmtD(e.date)} · ${(e.items||[]).length} items</div></button>`}).join('')
+   :`<div class="empty">No estimates yet. Add item-wise estimates with SOR reference, quantity, unit and rate; GST and contingencies are added automatically.</div>`)+
+  `<div class="row"><button class="btn" data-act="est">Add estimate</button></div>`;
+}
+function tBills(p,m){
+  const B=recs(p.id,'bill').sort((a,b)=>a.date.localeCompare(b.date)),ded=B.reduce((a,b)=>a+(+b.gross||0)-net(b),0);
+  return `<div class="sum"><div><span>Agreement cost</span><span class="num">${inr(m.cost)}</span></div><div><span>Gross billed (${B.length} bills)</span><span class="num">${inr(m.billed)}</span></div><div><span>Total recoveries</span><span class="num">${inr(ded)}</span></div><div><span>Net paid</span><span class="num">${inr(m.paid)}</span></div><div class="big"><span>Balance to bill</span><span class="num">${inr(Math.max(0,m.cost-m.billed))}</span></div></div>`+
+  (B.length?B.map(b=>{const att=S.R.filter(x=>x.billId===b.id);return `<button class="item" data-act="bill" data-id="${b.id}"><div class="top"><b>${esc(b.no)}</b><span class="num">${inr(b.gross)}</span></div>
+   <div class="mut">${fmtD(b.date)} · net ${inr(net(b))}${b.mb?' · MB '+esc(b.mb):''}${att.length?` · ${att.length} attachment${att.length>1?'s':''}`:''}</div><div style="margin-top:4px">${stChip(b.status)}</div></button>`}).join('')
+   :`<div class="empty">No bills yet. Record RA and final bills with recoveries (SD, IT, GST TDS, cess, royalty) and track them from submitted to paid.</div>`)+
+  `<div class="row"><button class="btn" data-act="bill">Add bill</button>${B.length?`<button class="btn ghost" data-act="csvBills">Export bill register (CSV)</button>`:''}</div>`;
+}
+function tFiles(p){
+  const D=recs(p.id,'doc');const by=DOCCATS.map(c=>[c,D.filter(d=>d.cat===c)]).filter(x=>x[1].length);
+  return `<div class="fg"><label class="h"><span>Category for new files</span><select id="upcat">${DOCCATS.map(c=>`<option>${c}</option>`).join('')}</select></label><label class="h"><span>&nbsp;</span><button class="btn" data-act="upload">Upload files</button></label></div>
+  <p class="note">PDFs, drawings, scanned MBs, Word/Excel files, photos. Files are geotagged with your location at upload when available.</p>`+
+  (by.length?by.map(([c,L])=>`<div class="sec"><h2>${c}</h2><span class="mut">${L.length}</span></div>`+L.map(d=>`<div class="item doc" data-act="openDoc" data-id="${d.id}"><div class="ic">${esc((d.name.split('.').pop()||'').slice(0,4).toUpperCase())}</div><div class="nm"><b>${esc(d.name)}</b><span class="mut">${kb(d.size||0)} · ${fmtD(d.date)}${hasGeo(d)?' · geotagged':''}</span></div><button class="lnk danger" data-act="delDoc" data-id="${d.id}">Delete</button></div>`).join('')).join('')
+  :`<div class="empty">No files uploaded yet.</div>`);
+}
+let map=null;
+async function vMap(){
+  $('#top').innerHTML=`<h1>Works map</h1><div class="sub">${S.P.filter(hasGeo).length} of ${S.P.length} works geotagged</div>`;
+  const G=S.P.filter(hasGeo);
+  $('#app').innerHTML=`<div id="map"></div><div id="msel"></div><div class="sec"><h2>Geotagged works</h2></div>`+(G.length?G.map(p=>`<div class="item"><div class="top"><b>${esc(p.name)}</b></div><div class="mut">${p.lat}, ${p.lng}</div><div class="row" style="margin-top:6px"><button class="btn ghost sm" data-act="open" data-id="${p.id}">Open work</button><a class="btn ghost sm" href="${mapsUrl(p.lat,p.lng)}" target="_blank" rel="noopener">Directions</a></div></div>`).join(''):'<div class="empty">No works are geotagged yet. Open a work and tap “Tag site location” while at site.</div>');
+  const ok=await loadLeaflet();const el=$('#map');if(!el)return;
+  if(!ok){el.innerHTML='<div class="empty" style="margin:0;height:100%;display:grid;place-items:center">Map needs an internet connection. Use the list below.</div>';return}
+  if(map){map.remove();map=null}
+  map=L.map(el,{zoomControl:true}).setView([22.5,79],5);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  const pts=G.map(p=>{const m=metrics(p);const col=m.late?'#b42318':p.status==='Completed'?'#2f7d32':'#a3361e';
+    L.circleMarker([p.lat,p.lng],{radius:10,color:'#fff',weight:2,fillColor:col,fillOpacity:.95}).addTo(map).on('click',()=>{$('#msel').innerHTML=`<div class="card" data-act="open" data-id="${p.id}"><div>${stChip(p.status)}${m.late?'<span class="chip late">Delayed</span>':''}</div><h3>${esc(p.name)}</h3>${bar('Physical',m.phys)}${bar('Financial',m.fin,'f')}<div class="note">Tap to open</div></div>`});return [p.lat,p.lng]});
+  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:14});
+}
+function loadLeaflet(){if(window.L)return Promise.resolve(true);
+  const tryS=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=()=>r(!!window.L);s.onerror=()=>r(false);document.head.appendChild(s)});
+  return tryS('lib/leaflet/leaflet.js').then(ok=>ok||(()=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);return tryS('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js')})())}
+async function vSettings(){
+  $('#top').innerHTML=`<h1>Settings</h1><div class="sub">Backup, deductions, data</div>`;
+  let est='';try{const e=await navigator.storage.estimate();est=`Using ${kb(e.usage||0)} on this phone.`}catch(e){}
+  $('#app').innerHTML=`<div class="sec"><h2>Backup</h2></div><div class="sum" style="padding:12px 14px">All works, bills, estimates, photos and files are stored only on this phone. Take a backup regularly and keep it on Drive or e-mail. ${est}${idb?'':'<br><b style="color:var(--warn)">Storage is not available in this view: changes last only until you close it.</b>'}
+   <div class="row"><button class="btn" data-act="export">Export backup</button><button class="btn ghost" data-act="import">Restore from backup</button></div></div>
+  <div class="sec"><h2>Default bill deductions</h2></div><div class="sum" style="padding:12px 14px">Used by “Auto-fill deductions” on bills. Set these to your state’s current rates.
+   <form id="dedF" style="margin-top:10px">${fieldsHTML(DEDK.filter(([k])=>k!=='oth').map(([k,l])=>({k,l:l+' %',t:'number',half:1})),DED)}<div class="row"><button class="btn sm" type="submit">Save rates</button></div></form></div>
+  <div class="sec"><h2>Data</h2></div><div class="row">${S.P.some(p=>p.sample)?'<button class="btn ghost" data-act="rmSample">Remove sample works</button>':'<button class="btn ghost" data-act="addSample">Add sample works</button>'}<button class="btn ghost danger" data-act="wipe">Erase all data</button></div>
+  <p class="note">PWD Works · works offline · version 1.0</p>`;
+  $('#dedF').onsubmit=e=>{e.preventDefault();const o={};readForm(e.target,DEDK.map(([k])=>({k,t:'number'})),o);for(const k in o)o[k]=+o[k]||0;DED=o;ls.set('ded',DED);toast('Rates saved')};
+}
+
+/* ---------- forms ---------- */
+const PF=[{k:'name',l:'Name of work',req:1,t:'textarea'},{k:'code',l:'Work ID / head of account',half:1},{k:'cat',l:'Category',t:'select',o:CATS,half:1},
+ {k:'status',l:'Status',t:'select',o:STATUS,half:1},{k:'div',l:'Division / sub-division',half:1},{k:'contractor',l:'Contractor / agency',half:1},{k:'phone',l:'Contractor phone',t:'tel',half:1},
+ {k:'agmt',l:'Agreement no.'},{k:'aa',l:'AA amount (₹)',t:'number',half:1},{k:'ts',l:'TS amount (₹)',t:'number',half:1},{k:'tender',l:'Agreement / tender cost (₹)',t:'number'},
+ {k:'start',l:'Date of start',t:'date',half:1},{k:'due',l:'Stipulated completion',t:'date',half:1},{k:'eot',l:'Extended date (EOT), if any',t:'date'},
+ {k:'place',l:'Location / village / chainage'},{k:'lat',l:'Latitude',t:'number',half:1},{k:'lng',l:'Longitude',t:'number',half:1},{k:'notes',l:'Notes',t:'textarea'}];
+function projForm(p){const isNew=!p;p=p||{id:uid(),status:'Planning',cat:'Road',created:Date.now()};
+  sheet(isNew?'New work':'Edit work',fieldsHTML(PF,p)+`<div class="row"><button type="button" class="btn ghost sm" data-act="fillGps">${ic('pin',18)} Use my current location</button></div><p class="note">You can also paste “lat, long” from Google Maps into Latitude.</p>`,
+  async f=>{readForm(f,PF,p);const [a,b]=String(f.elements.lat.value).split(',');if(b!==undefined&&!isNaN(+a)&&!isNaN(+b)){p.lat=+(+a).toFixed(6);p.lng=+(+b).toFixed(6)}else if(isNaN(p.lat)){toast('Latitude is not a number');return false}
+   await saveP(p);if(isNew){await applyTpl(p);S.tab='overview';go('p-'+p.id)}else render();toast('Saved')});
+  $('#f_lat').type='text';$('#f_lat').inputMode='decimal';
+}
+async function applyTpl(p){const L=[...PRE,...(TPL[p.cat]||TPL.Other),...POST];let o=0;for(const [name,weight] of L)await saveR({id:uid(),pid:p.id,type:'stage',name,weight,pct:0,order:o++})}
+const SF=[{k:'name',l:'Stage / milestone',req:1},{k:'weight',l:'Weightage %',t:'number',half:1},{k:'pct',l:'Progress %',t:'number',half:1},{k:'ps',l:'Planned start',t:'date',half:1},{k:'pe',l:'Planned finish',t:'date',half:1},{k:'ae',l:'Actual completion',t:'date'},{k:'remarks',l:'Remarks',t:'textarea'}];
+function stageForm(s){const isNew=!s;s=s||{id:uid(),pid:S.pid,type:'stage',weight:0,pct:0,order:recs(S.pid,'stage').length};
+  sheet(isNew?'Add stage':'Edit stage',fieldsHTML(SF,s)+(isNew?'':`<div class="row"><button type="button" class="btn ghost sm danger" data-act="delStage" data-id="${s.id}">Delete stage</button></div>`),
+  async f=>{readForm(f,SF,s);s.pct=Math.max(0,Math.min(100,+s.pct||0));s.weight=+s.weight||0;if(s.pct>=100&&!s.ae)s.ae=today();await saveR(s);render();toast('Stage saved')})}
+let pending=[],geoNow=null;
+function logForm(){const st=recs(S.pid,'stage').sort((a,b)=>a.order-b.order);pending=[];geoNow=null;const first=st.find(s=>(+s.pct||0)<100)||st[0];
+  sheet('Update progress',`<div class="fg"><label><span>Stage</span><select name="stageId" id="lgStage"><option value="">General (no stage change)</option>${st.map(s=>`<option value="${s.id}"${first&&s.id===first.id?' selected':''}>${esc(s.name)} (now ${pc(s.pct)})</option>`).join('')}</select></label>
+   <label class="h"><span>Stage progress now %</span><input name="pct" id="lgPct" type="number" inputmode="decimal" min="0" max="100" value="${first?+first.pct||0:''}"></label><label class="h"><span>Date</span><input name="date" type="date" value="${today()}"></label>
+   <label><span>Remarks / work done / issues</span><textarea name="remarks" rows="3" placeholder="e.g. WMM laid Km 7/200–7/800, 2nd layer"></textarea></label></div>
+   <div class="geo" id="geoBox">Getting GPS location…</div>
+   <div class="row"><label class="btn ghost sm">${ic('cam',18)} Take photo<input type="file" accept="image/*" capture="environment" hidden id="phCam"></label><label class="btn ghost sm">Choose photos<input type="file" accept="image/*" multiple hidden id="phGal"></label></div>
+   <div class="thumbs" id="phPrev"></div><p class="note">Photos are stamped with work name, GPS coordinates and time.</p>`,
+  async f=>{const btn=$('#shS');btn.disabled=true;btn.textContent='Saving…';try{
+    const p=proj(),sid=f.elements.stageId.value,s=st.find(x=>x.id===sid),pct=Math.max(0,Math.min(100,+f.elements.pct.value||0));
+    if(s){s.pct=pct;if(pct>=100&&!s.ae)s.ae=f.elements.date.value;await saveR(s)}
+    const photos=[];for(const file of pending){const b=await stamp(file,geoNow,p.name+(s?' — '+s.name:''));photos.push(await putBlob(b,file.name))}
+    await saveR({id:uid(),pid:S.pid,type:'log',date:f.elements.date.value||today(),stageId:s?s.id:'',pct:s?pct:'',remarks:f.elements.remarks.value.trim(),photos,phys:physOf(S.pid),...(geoNow||{})});
+    if(p.status==='Planning'||p.status==='Tendering'){if(physOf(S.pid)>0&&s&&+s.weight){p.status='In progress';await saveP(p)}}
+    S.tab='progress';render();toast('Progress updated')}finally{btn.disabled=false;btn.textContent='Save'}});
+  $('#lgStage').onchange=e=>{const s=st.find(x=>x.id===e.target.value);$('#lgPct').value=s?+s.pct||0:''};
+  const add=e=>{pending.push(...e.target.files);e.target.value='';$('#phPrev').innerHTML=pending.map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join('')};
+  $('#phCam').onchange=add;$('#phGal').onchange=add;
+  getGeo().then(g=>{geoNow=g;const b=$('#geoBox');if(b)b.innerHTML=g?`GPS: <b>${g.lat}, ${g.lng}</b> (±${g.acc} m)`:'Location unavailable: switch on GPS and allow location. Entry will be saved without coordinates.'});
+}
+const itemRow=i=>`<div class="it"><input name="sor" placeholder="SOR / item no." value="${esc(i.sor)}"><textarea name="desc" rows="2" placeholder="Description of item">${esc(i.desc)}</textarea><div class="it3"><input name="qty" type="number" step="any" inputmode="decimal" placeholder="Qty" value="${esc(i.qty)}"><input name="unit" placeholder="Unit" value="${esc(i.unit)}"><input name="rate" type="number" step="any" inputmode="decimal" placeholder="Rate ₹" value="${esc(i.rate)}"></div><div class="itf"><b class="amt num"></b><button type="button" class="lnk danger" data-act="rmItem">Remove</button></div></div>`;
+const EF=[{k:'title',l:'Title',req:1},{k:'kind',l:'Type',t:'select',o:['Original','Revised','Supplementary','Deviation'],half:1},{k:'date',l:'Date',t:'date',half:1},{k:'gst',l:'GST %',t:'number',half:1},{k:'cont',l:'Contingencies %',t:'number',half:1},{k:'other',l:'Lump sum / other items (₹)',t:'number'}];
+function readItems(){return $$('#items .it').map(d=>{const g=n=>d.querySelector(`[name=${n}]`).value.trim();return{sor:g('sor'),desc:g('desc'),qty:+g('qty')||0,unit:g('unit'),rate:+g('rate')||0}})}
+function estCalc(){const f=$('#shF');if(!$('#items'))return;$$('#items .it').forEach(d=>{d.querySelector('.amt').textContent=inr((+d.querySelector('[name=qty]').value||0)*(+d.querySelector('[name=rate]').value||0))});
+  const t=estTotal({items:readItems(),gst:f.elements.gst.value,cont:f.elements.cont.value,other:f.elements.other.value});
+  $('#etot').innerHTML=`<div class="sum"><div><span>Sub-total</span><span class="num">${inr(t.sub)}</span></div><div><span>GST</span><span class="num">${inr(t.g)}</span></div><div><span>Contingencies</span><span class="num">${inr(t.c)}</span></div><div class="big"><span>Total</span><span class="num">${inr(t.total)}</span></div></div>`}
+function estForm(e){const isNew=!e;const n=recs(S.pid,'est').length;e=e||{id:uid(),pid:S.pid,type:'est',title:n?'Revised estimate':'Original estimate',kind:n?'Revised':'Original',date:today(),gst:18,cont:3,other:'',items:[{}]};
+  sheet(isNew?'New estimate':'Edit estimate',fieldsHTML(EF,e)+`<h4>Items</h4><div id="items">${(e.items.length?e.items:[{}]).map(itemRow).join('')}</div><button type="button" class="btn ghost sm" data-act="addItem">${ic('plus',18)} Add item</button><div id="etot" class="tot"></div>`+
+   (isNew?'':`<div class="row"><button type="button" class="btn ghost sm" data-act="csvEst" data-id="${e.id}">Export CSV</button><button type="button" class="btn ghost sm danger" data-act="delRec" data-id="${e.id}">Delete estimate</button></div>`),
+  async f=>{readForm(f,EF,e);e.items=readItems().filter(i=>i.desc||i.sor||i.qty);await saveR(e);render();toast('Estimate saved')});estCalc()}
+const BF=[{k:'no',l:'Bill no.',req:1,half:1},{k:'kind',l:'Type',t:'select',o:['Running (RA)','Final'],half:1},{k:'date',l:'Bill date',t:'date',half:1},{k:'upto',l:'Work done up to',t:'date',half:1},{k:'mb',l:'MB no. / pages'},{k:'gross',l:'Gross value of work done this bill (₹)',t:'number',req:1},
+ ...DEDK.map(([k,l])=>({k,l,t:'number',half:1})),{k:'status',l:'Status',t:'select',o:BST,half:1},{k:'ref',l:'Cheque / payment ref.',half:1},{k:'remarks',l:'Remarks',t:'textarea'}];
+function billCalc(){const f=$('#shF'),o={};readForm(f,BF,o);const b=$('#bnet');if(b)b.innerHTML=`<div class="sum"><div><span>Gross</span><span class="num">${inr(o.gross)}</span></div><div><span>Recoveries</span><span class="num">${inr((+o.gross||0)-net(o))}</span></div><div class="big"><span>Net payable</span><span class="num">${inr(net(o))}</span></div></div>`}
+function billForm(b){const isNew=!b;const n=recs(S.pid,'bill').length;b=b||{id:uid(),pid:S.pid,type:'bill',no:`RA-${n+1}`,kind:'Running (RA)',date:today(),status:'Draft'};const att=S.R.filter(x=>x.billId===b.id);
+  sheet(isNew?'New bill':'Edit bill',fieldsHTML(BF,b)+`<div class="row"><button type="button" class="btn ghost sm" data-act="autoDed">Auto-fill deductions (SD ${DED.sd}%, IT ${DED.it}%, GST ${DED.gst}%, cess ${DED.cess}%${DED.roy?`, royalty ${DED.roy}%`:''})</button></div><div id="bnet" class="tot"></div>
+   <h4>Attachments</h4>${att.map(d=>`<div class="item doc" data-act="openDoc" data-id="${d.id}"><div class="ic">${esc(d.name.split('.').pop().slice(0,4).toUpperCase())}</div><div class="nm"><b>${esc(d.name)}</b><span class="mut">${kb(d.size)}</span></div></div>`).join('')}
+   <label class="btn ghost sm" style="margin-top:8px">Attach bill / MB scan<input type="file" id="bAtt" multiple hidden></label><div class="note" id="bAttN"></div>`+
+   (isNew?'':`<div class="row"><button type="button" class="btn ghost sm danger" data-act="delRec" data-id="${b.id}">Delete bill</button></div>`),
+  async f=>{readForm(f,BF,b);await saveR(b);for(const file of ($('#bAtt').files||[]))await addDoc(file,'Bill',null,b.id);render();toast('Bill saved')});
+  $('#bAtt').onchange=e=>$('#bAttN').textContent=[...e.target.files].map(x=>x.name).join(', ');billCalc()}
+async function addDoc(file,cat,geo,billId){const blob=await putBlob(file,file.name);await saveR({id:uid(),pid:S.pid,type:'doc',name:file.name,cat,mime:file.type,size:file.size,blob,date:today(),billId:billId||'',...(geo||{})})}
+async function viewBlob(id,name){const b=await db.get('blobs',id);if(!b)return toast('File not found');
+  if((b.mime||b.blob.type||'').startsWith('image/')){let u=urls.get(id);if(!u){u=URL.createObjectURL(b.blob);urls.set(id,u)}sheet(name||b.name||'Photo',`<div class="viewer"><img src="${u}" alt=""></div><div class="row"><button type="button" class="btn sm" data-act="saveBlob" data-id="${id}">${ic('share',18)} Share / save</button></div>`)}
+  else saveFile(name||b.name||'file',b.blob)}
+function csv(rows){return new Blob(['﻿'+rows.map(r=>r.map(c=>{c=String(c??'');return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\n')],{type:'text/csv'})}
+function summaryText(p){const m=metrics(p),st=recs(p.id,'stage').sort((a,b)=>a.order-b.order).filter(s=>+s.weight);
+  return [`*${p.name}*`,p.code&&`Work ID: ${p.code}`,p.contractor&&`Contractor: ${p.contractor}`,`Status: ${p.status}${m.late?` (delayed ${-m.left} days)`:''}`,`Cost: ${lakh(m.cost)} | Billed: ${lakh(m.billed)} (${pc(m.fin)})`,`Physical: ${pc(m.phys)} | Time elapsed: ${pc(m.timePct)}`,
+   `Due: ${fmtD(m.due)}`,st.length&&'\nStages:\n'+st.map(s=>`• ${s.name}: ${pc(s.pct)}`).join('\n'),hasGeo(p)&&`\nLocation: ${mapsUrl(p.lat,p.lng)}`,`\nAs on ${fmtD(today())}`].filter(Boolean).join('\n')}
+
+/* ---------- sample data ---------- */
+async function seed(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()+n);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+  const P=[
+   {name:'Widening & strengthening of Ranipur–Khedgaon road (SH-14), Km 6/0 to 12/500',code:'5054-03-337-01',cat:'Road',status:'In progress',div:'PWD Division No. 2',contractor:'M/s Shree Ganesh Constructions',phone:'9800000000',agmt:'B-1/12 of 2025-26',aa:52000000,ts:51250000,tender:48650000,start:d(-290),due:d(75),place:'Ranipur, Km 6/0–12/500',lat:21.1458,lng:79.0882,
+    st:[100,100,100,100,100,100,85,70,55,10,0,0,0],bills:[[9850000,'Paid',-200],[12400000,'Paid',-120],[8750000,'Passed',-35]]},
+   {name:'Construction of Government ITI building (G+2), Sawali',code:'4202-02-105-07',cat:'Building',status:'In progress',div:'PWD Sub-division, Sawali',contractor:'M/s Patil Infra Pvt. Ltd.',agmt:'B-1/04 of 2024-25',aa:38500000,ts:37800000,tender:35920000,start:d(-520),due:d(-40),place:'Sawali, near bus stand',lat:21.0201,lng:79.3457,
+    st:[100,100,100,100,100,100,100,100,80,50,40,0,0,0],bills:[[7200000,'Paid',-380],[9300000,'Paid',-250],[6800000,'Paid',-130],[4100000,'Submitted',-12]]},
+   {name:'Minor bridge on Kanhan nalla at Km 3/200, Sawargaon–Pimpri road',code:'5054-04-800-12',cat:'Bridge / Culvert',status:'Tendering',div:'PWD Division No. 2',aa:16500000,ts:16200000,start:'',due:'',place:'Km 3/200, Sawargaon',lat:21.3204,lng:78.9615,st:[100,100,30,0],bills:[]}];
+  let road=null;
+  for(const s of P){const {st,bills,...p}=s;p.id=uid();road=road||p;p.sample=true;p.created=Date.now();await saveP(p);const L=[...PRE,...TPL[p.cat],...POST];
+    for(let i=0;i<L.length;i++)await saveR({id:uid(),pid:p.id,type:'stage',name:L[i][0],weight:L[i][1],pct:st[i]||0,order:i,ae:st[i]>=100?d(-300+i*20):''});
+    for(const [i,[g,status,ago]] of bills.entries())await saveR({id:uid(),pid:p.id,type:'bill',no:`RA-${i+1}`,kind:'Running (RA)',date:d(ago),gross:g,sd:g*.05,it:g*.01,gst:g*.02,cess:g*.01,roy:0,oth:0,status,mb:`MB ${210+i}/ pp ${i*14+1}-${i*14+14}`});
+    await saveR({id:uid(),pid:p.id,type:'log',date:d(-6),remarks:p.cat==='Road'?'Bituminous macadam in progress Km 9/000–9/600. Material test results awaited for DBM.':'Inspection done; progress recorded.',photos:[],phys:physOf(p.id),lat:p.lat,lng:p.lng,acc:12});}
+  await saveR({id:uid(),pid:road.id,type:'est',title:'Original estimate',kind:'Original',date:d(-420),gst:18,cont:3,other:450000,
+    items:[{sor:'RB-2.1',desc:'Earthwork in embankment with approved material',qty:18500,unit:'cum',rate:285},{sor:'RB-4.2',desc:'Granular sub-base, grading II',qty:9200,unit:'cum',rate:1850},{sor:'RB-4.6',desc:'Wet mix macadam',qty:7800,unit:'cum',rate:2350},{sor:'RB-5.3',desc:'Dense bituminous macadam 50 mm',qty:3400,unit:'cum',rate:6950},{sor:'RB-5.8',desc:'Bituminous concrete 30 mm',qty:2100,unit:'cum',rate:7650}]});
+}
+
+/* ---------- routing & events ---------- */
+function go(h){S.nav=true;if(location.hash.slice(1)===h)route();else location.hash=h}
+function route(){const h=location.hash.slice(1);if(!$('#sheet').hidden)closeSheet();
+  if(h.startsWith('p-')&&S.P.some(p=>p.id===h.slice(2))){if(S.pid!==h.slice(2))S.tab='overview';S.view='proj';S.pid=h.slice(2)}
+  else{S.view=h==='map'||h==='settings'?h:'home'}render();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;list()}else if(e.target.closest('#shF')){if($('#items'))estCalc();if($('#bnet'))billCalc()}});
+$('#shF').addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;if(!e.target.reportValidity())return;try{const r=await onSave(e.target);if(r!==false)closeSheet()}catch(err){toast('Could not save: '+err.message)}});
+$('#upf').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;toast('Uploading…');const cat=($('#upcat')||{}).value||'Other';const g=await getGeo();for(const f of files)await addDoc(f,cat,g);render();toast(files.length+' file(s) added')};
+$('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.app||j.app!=='pwdworks')throw Error('Not a PWD Works backup');
+  for(const b of j.blobs||[]){const bin=atob(b.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);await db.put('blobs',{id:b.id,name:b.name,mime:b.mime,blob:new Blob([u],{type:b.mime})})}
+  for(const p of j.projects||[])await db.put('projects',p);for(const r of j.recs||[])await db.put('recs',r);await load();go('');toast(`Restored ${(j.projects||[]).length} works`)}catch(err){toast('Restore failed: '+err.message)}};
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id,p=proj();
+  const R=id&&S.R.find(r=>r.id===id);
+  switch(a){
+   case 'nav':go(t.dataset.v);break;
+   case 'open':S.tab='overview';go('p-'+id);break;
+   case 'back':S.nav&&history.length>1?history.back():go('');break;
+   case 'tab':S.tab=t.dataset.v;render();window.scrollTo(0,0);break;
+   case 'filter':S.filter=t.dataset.v;$$('.fchip').forEach(b=>b.classList.toggle('on',b===t));list();break;
+   case 'newP':projForm();break;
+   case 'editP':projForm(p);break;
+   case 'shareP':shareText(summaryText(p));break;
+   case 'delP':if(await ask(`Delete “${p.name}” with all its stages, bills, estimates, photos and files?`)){await delP(p.id);go('');toast('Work deleted')}break;
+   case 'gpsP':{toast('Getting GPS location…');const g=await getGeo();if(!g){toast('Location unavailable: switch on GPS and allow access');break}p.lat=g.lat;p.lng=g.lng;await saveP(p);render();toast(`Tagged ${g.lat}, ${g.lng} (±${g.acc} m)`);break}
+   case 'fillGps':{t.textContent='Getting location…';const g=await getGeo();if(g){$('#f_lat').value=g.lat;$('#f_lng').value=g.lng;t.textContent=`Location set (±${g.acc} m)`}else t.textContent='Location unavailable: enter manually';break}
+   case 'tpl':await applyTpl(p);render();break;
+   case 'stage':stageForm(R);break;
+   case 'delStage':if(await ask('Delete this stage?')){await delR(id);closeSheet();render()}break;
+   case 'log':if(!recs(S.pid,'stage').length)await applyTpl(p);logForm();break;
+   case 'delLog':if(await ask('Delete this progress entry and its photos?')){await delR(id);render()}break;
+   case 'est':estForm(R);break;
+   case 'addItem':$('#items').insertAdjacentHTML('beforeend',itemRow({}));estCalc();$('#items .it:last-child input').focus();break;
+   case 'rmItem':t.closest('.it').remove();estCalc();break;
+   case 'csvEst':{const x=R,tt=estTotal(x);saveFile(`${x.title}_${x.date}.csv`,csv([['Item','Description','Qty','Unit','Rate','Amount'],...x.items.map(i=>[i.sor,i.desc,i.qty,i.unit,i.rate,(i.qty*i.rate).toFixed(2)]),[],['','Sub-total','','','',tt.sub.toFixed(2)],['','GST '+x.gst+'%','','','',tt.g.toFixed(2)],['','Contingencies '+x.cont+'%','','','',tt.c.toFixed(2)],['','Lump sum','','','',(+x.other||0).toFixed(2)],['','TOTAL','','','',tt.total.toFixed(2)]]));break}
+   case 'delRec':if(await ask('Delete this record?')){await delR(id);closeSheet();render()}break;
+   case 'bill':billForm(R);break;
+   case 'autoDed':{const f=$('#shF'),g=+f.elements.gross.value||0;if(!g){toast('Enter gross value first');break}for(const k of ['sd','it','gst','cess','roy'])f.elements[k].value=Math.round(g*(+DED[k]||0)/100);billCalc();break}
+   case 'csvBills':saveFile(`Bills_${p.code||p.id}.csv`,csv([['Bill','Type','Date','Up to','MB','Gross',...DEDK.map(x=>x[1]),'Net','Status','Ref'],...recs(p.id,'bill').sort((a,b)=>a.date.localeCompare(b.date)).map(b=>[b.no,b.kind,b.date,b.upto,b.mb,b.gross,...DEDK.map(([k])=>b[k]||0),net(b).toFixed(2),b.status,b.ref])]));break;
+   case 'upload':$('#upf').click();break;
+   case 'openDoc':if(e.target.closest('[data-act=delDoc]'))break;viewBlob(R.blob,R.name);break;
+   case 'delDoc':e.stopPropagation();if(await ask(`Delete file “${R.name}”?`)){await delR(id);render()}break;
+   case 'viewImg':viewBlob(id);break;
+   case 'saveBlob':{const b=await db.get('blobs',id);if(b)saveFile(b.name||'photo.jpg',b.blob);break}
+   case 'close':closeSheet();break;
+   case 'export':{toast('Preparing backup…');const blobs=[];for(const b of await db.all('blobs'))blobs.push({id:b.id,name:b.name,mime:b.mime||b.blob.type,data:await b64(b.blob)});
+     saveFile(`pwd-works-backup-${today()}.json`,new Blob([JSON.stringify({app:'pwdworks',v:1,date:today(),projects:S.P,recs:S.R,blobs})],{type:'application/json'}));break}
+   case 'import':$('#impf').click();break;
+   case 'rmSample':if(await ask('Remove all sample works?','Remove')){for(const x of S.P.filter(x=>x.sample))await delP(x.id);ls.set('seeded',true);render()}break;
+   case 'addSample':await seed();toast('Sample works added');go('');break;
+   case 'wipe':if(await ask('Erase ALL works, bills, photos and files from this phone? Take a backup first.','Erase all')){for(const x of [...S.P])await delP(x.id);render();toast('All data erased')}break;
+  }});
+async function load(){S.P=await db.all('projects');S.R=await db.all('recs')}
+(async()=>{await openDB();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  await load();if(!S.P.length&&!ls.get('seeded',false)){await seed();ls.set('seeded',true)}route()})();
+}
+</script>
+</body>
+</html>
